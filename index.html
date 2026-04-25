@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <!-- PROTECTED: meta type -->
+    <meta name="type" value="app" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои Подписки — все подписки в одном месте</title>
+    <meta property="og:title" content="Мои Подписки">
+    <meta property="og:description" content="Сервис, который собирает все ваши подписки из разных экосистем в одном месте и помогает экономить.">
+    <meta property="og:type" content="website">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        :root{
+            --bg:#f6f5f1;
+            --surface:#ffffff;
+            --ink:#14140f;
+            --ink-2:#51514a;
+            --ink-3:#8a8a82;
+            --line:#e8e6df;
+            --line-2:#efede7;
+            --accent:#ff5a1f;
+            --accent-soft:#ffe9df;
+            --good:#0f7a4b;
+            --good-soft:#e2f3ea;
+            --warn:#a86b00;
+            --warn-soft:#fff1d1;
+            --bad:#c0362c;
+            --bad-soft:#fde3df;
+        }
+        html, body { margin:0; padding:0; background:var(--bg); color:var(--ink);
+            font-family:'Inter', system-ui, sans-serif; -webkit-font-smoothing:antialiased;
+            font-size:15px; line-height:1.55;
+        }
+        h1,h2,h3,h4{ font-family:'Space Grotesk','Inter',sans-serif; margin:0; letter-spacing:-0.01em; color:var(--ink);}
+        button{ font-family:inherit; cursor:pointer; border:none; background:none; color:inherit; }
+        input, select, textarea{ font-family:inherit; font-size:15px; color:var(--ink); }
+        a{ color:inherit; }
+
+        /* Layout */
+        .app{ display:grid; grid-template-columns:260px 1fr; min-height:100vh; }
+        .sidebar{
+            border-right:1px solid var(--line);
+            padding:28px 20px; position:sticky; top:0; height:100vh;
+            display:flex; flex-direction:column; background:var(--bg);
+        }
+        .logo{ display:flex; align-items:center; gap:10px; font-weight:700;
+            font-family:'Space Grotesk'; font-size:19px; margin-bottom:36px; letter-spacing:-0.02em;}
+        .logo-badge{ width:32px; height:32px; border-radius:9px; background:var(--ink); color:#fff;
+            display:grid; place-items:center; font-size:14px;}
+        .nav{ display:flex; flex-direction:column; gap:2px; }
+        .nav-item{ display:flex; align-items:center; gap:12px; padding:11px 13px; border-radius:10px;
+            color:var(--ink-2); font-weight:500; font-size:14.5px; transition:all .18s; text-align:left; width:100%;}
+        .nav-item:hover{ background:var(--line-2); color:var(--ink); }
+        .nav-item.active{ background:var(--ink); color:#fff; }
+        .nav-item i{ width:18px; font-size:14px; }
+        .sidebar-foot{ margin-top:auto; padding-top:20px; border-top:1px solid var(--line);
+            font-size:12.5px; color:var(--ink-3); line-height:1.7; }
+        .sidebar-foot a{ color:var(--ink-2); text-decoration:none; display:block; }
+        .sidebar-foot a:hover{ color:var(--ink); }
+
+        .main{ padding:36px 48px 80px; max-width:1240px; width:100%; }
+        .topbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:32px; gap:20px; flex-wrap:wrap;}
+        .page-title{ font-size:30px; font-weight:700; letter-spacing:-0.02em;}
+        .page-sub{ color:var(--ink-3); font-size:14px; margin-top:4px; }
+        .user-chip{ display:flex; align-items:center; gap:10px; padding:8px 14px 8px 8px;
+            background:var(--surface); border:1px solid var(--line); border-radius:100px; font-size:13.5px; }
+        .user-avatar{ width:30px; height:30px; border-radius:50%; background:var(--accent); color:#fff;
+            display:grid; place-items:center; font-weight:600; font-size:12px; }
+
+        /* Buttons */
+        .btn{ display:inline-flex; align-items:center; gap:8px; padding:11px 18px; border-radius:10px;
+            font-weight:500; font-size:14px; transition:all .18s; border:1px solid transparent; }
+        .btn-primary{ background:var(--ink); color:#fff; }
+        .btn-primary:hover{ background:#2a2a22; }
+        .btn-ghost{ background:transparent; color:var(--ink); border-color:var(--line); }
+        .btn-ghost:hover{ background:var(--surface); }
+        .btn-accent{ background:var(--accent); color:#fff; }
+        .btn-accent:hover{ background:#e84d13; }
+        .btn-danger{ background:var(--bad-soft); color:var(--bad); }
+        .btn-danger:hover{ background:#fbd3cd; }
+        .btn-sm{ padding:7px 12px; font-size:12.5px; border-radius:8px; }
+
+        /* Cards */
+        .card{ background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:24px; }
+        .grid{ display:grid; gap:20px; }
+        .kpi-grid{ grid-template-columns:1.3fr 1fr 1fr; margin-bottom:24px; }
+        @media (max-width: 980px){ .kpi-grid{ grid-template-columns:1fr; } .app{ grid-template-columns:1fr; } .sidebar{position:static; height:auto;} .main{padding:24px;} }
+
+        .kpi-hero{ background:var(--ink); color:#fff; border:none; position:relative; overflow:hidden; }
+        .kpi-hero .label{ font-size:13px; color:#b8b8a8; text-transform:uppercase; letter-spacing:0.08em; font-weight:500;}
+        .kpi-hero .big{ font-family:'Space Grotesk'; font-size:52px; font-weight:700; letter-spacing:-0.03em;
+            margin:10px 0 6px; line-height:1;}
+        .kpi-hero .sub{ color:#b8b8a8; font-size:14px; }
+        .kpi-hero .meta{ display:flex; gap:24px; margin-top:22px; padding-top:20px; border-top:1px solid #2d2d25;}
+        .kpi-hero .meta div{ font-size:13px; color:#b8b8a8;}
+        .kpi-hero .meta strong{ display:block; color:#fff; font-size:18px; font-weight:600; margin-top:2px;}
+        .kpi-dot{ position:absolute; width:260px; height:260px; border-radius:50%; background:var(--accent);
+            right:-80px; top:-80px; opacity:0.15; filter:blur(40px);}
+
+        .kpi-card .label{ font-size:13px; color:var(--ink-3); font-weight:500; display:flex; align-items:center; gap:8px;}
+        .kpi-card .value{ font-family:'Space Grotesk'; font-size:32px; font-weight:600; letter-spacing:-0.02em; margin-top:14px;}
+        .kpi-card .delta{ margin-top:8px; font-size:13px; display:inline-flex; align-items:center; gap:6px;
+            padding:4px 10px; border-radius:100px; font-weight:500;}
+        .delta.bad{ background:var(--bad-soft); color:var(--bad); }
+        .delta.good{ background:var(--good-soft); color:var(--good); }
+
+        /* Section header */
+        .section-head{ display:flex; justify-content:space-between; align-items:end; margin:40px 0 18px;}
+        .section-head h2{ font-size:22px; font-weight:600; }
+        .section-head .hint{ color:var(--ink-3); font-size:13.5px; }
+
+        /* Subscription list */
+        .sub-list{ display:flex; flex-direction:column; gap:10px; }
+        .sub-row{ display:grid; grid-template-columns:42px 1fr auto auto auto; gap:16px; align-items:center;
+            padding:16px 18px; background:var(--surface); border:1px solid var(--line); border-radius:12px;
+            transition:border-color .18s;}
+        .sub-row:hover{ border-color:#d6d3c9; }
+        .sub-icon{ width:42px; height:42px; border-radius:10px; display:grid; place-items:center;
+            font-weight:700; font-size:16px; color:#fff;}
+        .sub-name{ font-weight:600; font-size:15px;}
+        .sub-cat{ color:var(--ink-3); font-size:12.5px; margin-top:2px; text-transform:capitalize;}
+        .sub-price{ font-weight:600; font-family:'Space Grotesk'; font-size:16px; text-align:right;}
+        .sub-cycle{ color:var(--ink-3); font-size:12px; text-align:right; margin-top:2px;}
+        .billing-pill{ padding:5px 11px; border-radius:100px; font-size:12px; font-weight:500;
+            background:var(--line-2); color:var(--ink-2); white-space:nowrap;}
+        .billing-pill.soon{ background:var(--warn-soft); color:var(--warn); }
+        .billing-pill.urgent{ background:var(--bad-soft); color:var(--bad); }
+        .sub-actions{ display:flex; gap:6px;}
+        .icon-btn{ width:34px; height:34px; border-radius:8px; display:grid; place-items:center;
+            border:1px solid var(--line); color:var(--ink-2); transition:all .15s;}
+        .icon-btn:hover{ background:var(--line-2); color:var(--ink); }
+        .icon-btn.danger:hover{ background:var(--bad-soft); color:var(--bad); border-color:var(--bad-soft); }
+
+        /* Two col */
+        .two-col{ display:grid; grid-template-columns:1.5fr 1fr; gap:24px; }
+        @media (max-width: 980px){ .two-col{ grid-template-columns:1fr; } .sub-row{ grid-template-columns:42px 1fr auto; } .sub-row .billing-pill, .sub-row .sub-actions{ grid-column:2 / -1; justify-self:start;} }
+
+        /* Category breakdown */
+        .cat-row{ display:grid; grid-template-columns:1fr auto; gap:12px; margin-bottom:14px;}
+        .cat-row .name{ font-size:14px; font-weight:500; display:flex; align-items:center; gap:8px;}
+        .cat-row .amount{ font-weight:600; font-family:'Space Grotesk'; }
+        .bar{ grid-column:1/-1; height:6px; background:var(--line-2); border-radius:100px; overflow:hidden; margin-top:6px;}
+        .bar > div{ height:100%; background:var(--ink); border-radius:100px; transition:width .4s;}
+
+        /* Modal */
+        .modal-backdrop{ position:fixed; inset:0; background:rgba(20,20,15,0.45); backdrop-filter:blur(4px);
+            display:none; align-items:center; justify-content:center; z-index:100; padding:20px;}
+        .modal-backdrop.open{ display:flex; }
+        .modal{ background:var(--surface); border-radius:18px; padding:32px; width:100%; max-width:480px;
+            max-height:90vh; overflow-y:auto; animation:pop .25s ease;}
+        @keyframes pop{ from{transform:scale(0.96); opacity:0;} to{transform:scale(1); opacity:1;} }
+        .modal h2{ font-size:22px; margin-bottom:6px;}
+        .modal p.sub{ color:var(--ink-3); font-size:14px; margin:0 0 22px; }
+        .field{ margin-bottom:14px; }
+        .field label{ display:block; font-size:13px; font-weight:500; color:var(--ink-2); margin-bottom:6px;}
+        .field input, .field select, .field textarea{ width:100%; padding:11px 13px; border:1px solid var(--line);
+            border-radius:10px; background:var(--bg); transition:border-color .18s, background .18s; outline:none;}
+        .field input:focus, .field select:focus, .field textarea:focus{ border-color:var(--ink); background:#fff; }
+        .field-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+        .modal-actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:22px;}
+
+        /* Wallet */
+        .wallet-card{ background:linear-gradient(135deg, var(--accent) 0%, #ff8a3d 100%); color:#fff; border:none;
+            position:relative; overflow:hidden; }
+        .wallet-card .label{ color:rgba(255,255,255,0.85); font-size:13px; letter-spacing:0.08em; text-transform:uppercase; font-weight:500;}
+        .wallet-card .balance{ font-family:'Space Grotesk'; font-size:44px; font-weight:700; margin-top:10px; letter-spacing:-0.02em;}
+        .wallet-card .ring{ position:absolute; width:200px; height:200px; border-radius:50%;
+            border:40px solid rgba(255,255,255,0.12); right:-60px; bottom:-60px;}
+        .wallet-actions{ display:flex; gap:10px; margin-top:22px; }
+        .wallet-actions .btn{ background:rgba(255,255,255,0.18); color:#fff; backdrop-filter:blur(10px);}
+        .wallet-actions .btn:hover{ background:rgba(255,255,255,0.28);}
+
+        /* Calendar */
+        .cal-list .sub-row{ grid-template-columns:42px 1fr auto auto;}
+        .cal-date{ text-align:center; min-width:60px; }
+        .cal-day{ font-family:'Space Grotesk'; font-weight:700; font-size:22px; line-height:1;}
+        .cal-mon{ text-transform:uppercase; font-size:11px; color:var(--ink-3); letter-spacing:0.1em; margin-top:3px;}
+
+        /* History */
+        .hist-row{ display:flex; justify-content:space-between; padding:14px 0; border-bottom:1px solid var(--line);}
+        .hist-row:last-child{ border:none; }
+        .hist-left{ display:flex; gap:12px; align-items:center;}
+        .hist-dot{ width:8px; height:8px; border-radius:50%; background:var(--good); }
+        .hist-amount{ font-weight:600; font-family:'Space Grotesk'; }
+        .hist-date{ color:var(--ink-3); font-size:12.5px;}
+
+        /* Merchant */
+        .merch-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:16px; }
+        .merch-card{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:20px;}
+        .merch-top{ display:flex; gap:14px; align-items:center; margin-bottom:14px;}
+        .merch-avatar{ width:44px; height:44px; border-radius:10px; background:var(--ink); color:#fff; display:grid; place-items:center;}
+        .merch-card h3{ font-size:16px; }
+        .merch-desc{ color:var(--ink-2); font-size:13.5px; margin-bottom:14px; min-height:20px;}
+        .merch-stats{ display:flex; justify-content:space-between; padding-top:14px; border-top:1px solid var(--line); font-size:13px;}
+        .merch-stats strong{ font-family:'Space Grotesk'; font-size:15px; display:block;}
+
+        /* Views */
+        .view{ display:none; }
+        .view.active{ display:block; animation:fade .25s; }
+        @keyframes fade{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+        /* Empty */
+        .empty{ text-align:center; padding:48px 24px; color:var(--ink-3);}
+        .empty i{ font-size:36px; margin-bottom:12px; color:var(--ink-3); opacity:0.5;}
+
+        /* Toast */
+        .toast{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+            background:var(--ink); color:#fff; padding:12px 20px; border-radius:100px; font-size:14px;
+            opacity:0; transition:all .25s; z-index:200; box-shadow:0 8px 30px rgba(0,0,0,0.15);}
+        .toast.show{ opacity:1; transform:translateX(-50%) translateY(0);}
+
+        /* Auth screen */
+        .auth-screen{ display:grid; place-items:center; min-height:100vh; padding:20px; background:var(--bg);}
+        .auth-card{ background:var(--surface); border:1px solid var(--line); border-radius:20px;
+            padding:40px; max-width:420px; width:100%;}
+        .auth-card .logo{ margin-bottom:28px; }
+        .auth-card h1{ font-size:26px; margin-bottom:8px; }
+        .auth-card p{ color:var(--ink-3); font-size:14px; margin:0 0 24px;}
+        .auth-card .btn{ width:100%; justify-content:center; margin-top:8px;}
+        .checkbox-row{ display:flex; gap:10px; font-size:12.5px; color:var(--ink-2); margin-top:14px; align-items:flex-start;}
+        .checkbox-row input{ margin-top:2px; }
+        .auth-code{ letter-spacing:0.5em; font-size:20px; text-align:center; font-family:'Space Grotesk'; font-weight:600;}
+        .back-link{ color:var(--ink-3); font-size:13px; display:inline-flex; align-items:center; gap:6px; margin-top:16px;}
+        .back-link:hover{ color:var(--ink);}
+
+        /* Filter tabs */
+        .tabs{ display:inline-flex; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:4px; gap:2px;}
+        .tab{ padding:7px 14px; border-radius:7px; font-size:13px; color:var(--ink-2); font-weight:500;}
+        .tab.active{ background:var(--ink); color:#fff;}
+
+        .muted{ color:var(--ink-3); }
+    </style>
+</head>
+<body>
+
+<!-- ========== AUTH ========== -->
+<div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+        <div class="logo">
+            <div class="logo-badge"><i class="fa-solid fa-layer-group"></i></div>
+            Мои Подписки
+        </div>
+        <div id="authStep1">
+            <h1>Вход без пароля</h1>
+            <p>Введите номер телефона — вышлем код в SMS</p>
+            <div class="field">
+                <label>Номер телефона</label>
+                <input type="tel" id="phoneInput" placeholder="+7 912 345-67-89" value="+7">
+            </div>
+            <div class="checkbox-row">
+                <input type="checkbox" id="consent">
+                <label for="consent">Согласен с <a href="#">политикой конфиденциальности</a> и <a href="#">офертой</a></label>
+            </div>
+            <button class="btn btn-primary" onclick="sendCode()">Получить код <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+        <div id="authStep2" style="display:none;">
+            <h1>Введите код</h1>
+            <p>Отправили 6 цифр на <span id="phoneDisplay" style="color:var(--ink); font-weight:500;"></span></p>
+            <div class="field">
+                <label>Код из SMS (для демо: <strong>123456</strong>)</label>
+                <input type="text" id="codeInput" class="auth-code" maxlength="6" placeholder="000000">
+            </div>
+            <button class="btn btn-primary" onclick="verifyCode()">Войти <i class="fa-solid fa-arrow-right"></i></button>
+            <button class="back-link" onclick="backToStep1()"><i class="fa-solid fa-arrow-left"></i> Изменить номер</button>
+        </div>
+    </div>
+</div>
+
+<!-- ========== APP ========== -->
+<div id="appRoot" class="app" style="display:none;">
+    <aside class="sidebar">
+        <div class="logo">
+            <div class="logo-badge"><i class="fa-solid fa-layer-group"></i></div>
+            Мои Подписки
+        </div>
+        <nav class="nav">
+            <button class="nav-item active" data-view="dashboard"><i class="fa-solid fa-gauge-high"></i> Обзор</button>
+            <button class="nav-item" data-view="subscriptions"><i class="fa-solid fa-rectangle-list"></i> Подписки</button>
+            <button class="nav-item" data-view="calendar"><i class="fa-solid fa-calendar-days"></i> Календарь</button>
+            <button class="nav-item" data-view="wallet"><i class="fa-solid fa-wallet"></i> Кошелёк</button>
+            <button class="nav-item" data-view="history"><i class="fa-solid fa-clock-rotate-left"></i> История</button>
+            <button class="nav-item" data-view="merchant"><i class="fa-solid fa-store"></i> Мои подписки для продаж</button>
+            <button class="nav-item" data-view="settings"><i class="fa-solid fa-gear"></i> Настройки</button>
+        </nav>
+        <div class="sidebar-foot">
+            <a href="#">Политика конфиденциальности</a>
+            <a href="#">Пользовательское соглашение</a>
+            <div style="margin-top:8px;">© 2026 Мои Подписки</div>
+        </div>
+    </aside>
+
+    <main class="main">
+
+        <!-- DASHBOARD -->
+        <section class="view active" id="view-dashboard">
+            <div class="topbar">
+                <div>
+                    <h1 class="page-title">Добрый день 👋</h1>
+                    <div class="page-sub">Вот что у вас происходит с подписками</div>
+                </div>
+                <div style="display:flex; gap:10px; align-items:center;">
+                    <button class="btn btn-ghost" onclick="exportExcel()"><i class="fa-solid fa-file-excel"></i> Экспорт</button>
+                    <button class="btn btn-accent" onclick="openAddModal()"><i class="fa-solid fa-plus"></i> Добавить подписку</button>
+                </div>
+            </div>
+
+            <div class="grid kpi-grid">
+                <div class="card kpi-hero">
+                    <div class="kpi-dot"></div>
+                    <div class="label">Траты в месяц</div>
+                    <div class="big" id="kpiMonthly">0 ₽</div>
+                    <div class="sub">Активных подписок: <span id="kpiCount">0</span></div>
+                    <div class="meta">
+                        <div>В год<strong id="kpiYearly">0 ₽</strong></div>
+                        <div>Средний чек<strong id="kpiAvg">0 ₽</strong></div>
+                        <div>Ближайшее списание<strong id="kpiNext">—</strong></div>
+                    </div>
+                </div>
+                <div class="card kpi-card">
+                    <div class="label"><i class="fa-solid fa-chart-line" style="color:var(--ink-3)"></i> Сравнение с рынком</div>
+                    <div class="value" id="marketValue">—</div>
+                    <div id="marketDelta" class="delta bad"><i class="fa-solid fa-arrow-up"></i> <span>—</span></div>
+                    <div class="muted" style="font-size:13px; margin-top:10px;" id="marketHint">Средний пользователь тратит 2 500 ₽/мес</div>
+                </div>
+                <div class="card kpi-card">
+                    <div class="label"><i class="fa-solid fa-wallet" style="color:var(--ink-3)"></i> Баланс кошелька</div>
+                    <div class="value" id="kpiBalance">0 ₽</div>
+                    <div class="muted" style="font-size:13px; margin-top:10px;">Хватит на <span id="kpiBalanceMonths">0</span> мес. подписок</div>
+                    <button class="btn btn-ghost btn-sm" style="margin-top:14px;" onclick="switchView('wallet')">Пополнить <i class="fa-solid fa-arrow-right"></i></button>
+                </div>
+            </div>
+
+            <div class="two-col">
+                <div>
+                    <div class="section-head">
+                        <h2>Ближайшие списания</h2>
+                        <span class="hint">Отсортировано по дате</span>
+                    </div>
+                    <div id="dashUpcoming" class="sub-list"></div>
+                </div>
+                <div>
+                    <div class="section-head">
+                        <h2>По категориям</h2>
+                    </div>
+                    <div class="card" id="categoryBreakdown"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SUBSCRIPTIONS -->
+        <section class="view" id="view-subscriptions">
+            <div class="topbar">
+                <div>
+                    <h1 class="page-title">Подписки</h1>
+                    <div class="page-sub">Все ваши активные и архивные подписки</div>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <div class="tabs" id="subTabs">
+                        <button class="tab active" data-filter="active">Активные</button>
+                        <button class="tab" data-filter="archived">Архив</button>
+                    </div>
+                    <button class="btn btn-accent" onclick="openAddModal()"><i class="fa-solid fa-plus"></i> Добавить</button>
+                </div>
+            </div>
+            <div id="subList" class="sub-list"></div>
+        </section>
+
+        <!-- CALENDAR -->
+        <section class="view" id="view-calendar">
+            <div class="topbar">
+                <div>
+                    <h1 class="page-title">Календарь списаний</h1>
+                    <div class="page-sub">Когда и что с вас спишут</div>
+                </div>
+            </div>
+            <div id="calList" class="sub-list cal-list"></div>
+        </section>
+
+        <!-- WALLET -->
+        <section class="view" id="view-wallet">
+            <div class="topbar">
+                <div>
+                    <h1 class="page-title">Виртуальный кошелёк</h1>
+                    <div class="page-sub">Оплачивайте подписки с баланса автоматически</div>
+                </div>
+            </div>
+            <div class="grid" style="grid-template-columns:1.1fr 1fr; gap:24px;">
+                <div class="card wallet-card">
+                    <div class="ring"></div>
+                    <div class="label">Доступно</div>
+                    <div class="balance" id="walletBalance">0 ₽</div>
+                    <div style="font-size:13px; opacity:0.9;">Автопополнение: <span id="autoTopupLabel">выключено</span></div>
+                    <div class="wallet-actions">
+                        <button class="btn" onclick="openDepositModal()"><i class="fa-solid fa-plus"></i> Пополнить</button>
+                        <button class="btn" onclick="openAutoTopupModal()"><i class="fa-solid fa-rotate"></i> Автопополнение</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3 style="font-size:16px; margin-bottom:14px;">Последние операции</h3>
+                    <div id="walletTx"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- HISTORY -->
+        <section class="view" id="view-history">
+            <div class="topbar">
+                <div>
+                    <h1 class="page-title">История списаний</h1>
+                    <div class="page-sub">Все платежи по вашим подпискам</div>
+                </div>
+                <div class="tabs" id="histTabs">
+                    <button class="tab active" data-period="month">Месяц</button>
+                    <button class="tab" data-period="quarter">3 месяца</button>
+                    <button class="tab" data-period="year">Год</button>
+                </div>
+            </div>
+            <div class="card" id="historyList"></div>
+        </section>
+
+        <!-- MERCHANT -->
+        <section class="view" id="view-merchant">
+            <div class="topbar">
+                <div>
+                    <h1 class="page-title">Подписки для продаж</h1>
+                    <div class="page-sub">Создавайте свои подписки и принимайте платежи</div>
+                </div>
+                <button class="btn btn-accent" onclick="openMerchantModal()"><i class="fa-solid fa-plus"></i> Создать</button>
+            </div>
+            <div id="merchantList" class="merch-grid"></div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="view" id="view-settings">
+            <div class="topbar">
+                <div>
+                    <h1 class="page-title">Настройки</h1>
+                    <div class="page-sub">Уведомления, безопасность и аккаунт</div>
+                </div>
+            </div>
+            <div class="grid" style="grid-template-columns:1fr 1fr; gap:20px;">
+                <div class="card">
+                    <h3 style="font-size:17px; margin-bottom:4px;">Уведомления</h3>
+                    <div class="muted" style="font-size:13px; margin-bottom:18px;">Когда напомнить о списании</div>
+                    <div class="field"><label><input type="checkbox" checked> За 7 дней</label></div>
+                    <div class="field"><label><input type="checkbox" checked> За 3 дня</label></div>
+                    <div class="field"><label><input type="checkbox"> За 1 день</label></div>
+                    <div class="field" style="margin-top:16px;">
+                        <label>Канал</label>
+                        <select><option>Web Push</option><option>Telegram</option><option>Оба</option></select>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3 style="font-size:17px; margin-bottom:4px;">Аккаунт</h3>
+                    <div class="muted" style="font-size:13px; margin-bottom:18px;">Управление профилем</div>
+                    <div class="field"><label>Телефон</label><input type="tel" id="settingsPhone" readonly></div>
+                    <div class="field"><label>Часовой пояс</label>
+                        <select><option>Europe/Moscow (UTC+3)</option><option>Europe/Kaliningrad (UTC+2)</option><option>Asia/Yekaterinburg (UTC+5)</option></select>
+                    </div>
+                    <div style="display:flex; gap:10px; margin-top:18px;">
+                        <button class="btn btn-ghost" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Выйти</button>
+                        <button class="btn btn-danger" onclick="deleteAccount()"><i class="fa-solid fa-trash"></i> Удалить аккаунт</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<!-- ========== MODAL: Add Subscription ========== -->
+<div class="modal-backdrop" id="addModal">
+    <div class="modal">
+        <h2 id="addModalTitle">Новая подписка</h2>
+        <p class="sub">Заполните данные о подписке</p>
+        <div class="field">
+            <label>Название сервиса</label>
+            <input type="text" id="subName" placeholder="Netflix, Яндекс Плюс, Spotify…">
+        </div>
+        <div class="field-row">
+            <div class="field"><label>Сумма</label><input type="number" id="subAmount" placeholder="799"></div>
+            <div class="field"><label>Валюта</label>
+                <select id="subCurrency"><option>RUB</option><option>USD</option><option>EUR</option></select>
+            </div>
+        </div>
+        <div class="field-row">
+            <div class="field"><label>Периодичность</label>
+                <select id="subCycle">
+                    <option value="monthly">Ежемесячно</option>
+                    <option value="yearly">Ежегодно</option>
+                    <option value="weekly">Еженедельно</option>
+                </select>
+            </div>
+            <div class="field"><label>Дата следующего списания</label><input type="date" id="subDate"></div>
+        </div>
+        <div class="field">
+            <label>Категория</label>
+            <select id="subCategory">
+                <option value="entertainment">Развлечения</option>
+                <option value="software">Софт</option>
+                <option value="communication">Связь</option>
+                <option value="education">Образование</option>
+                <option value="other">Другое</option>
+            </select>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeModal('addModal')">Отмена</button>
+            <button class="btn btn-primary" onclick="saveSubscription()">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: Deposit -->
+<div class="modal-backdrop" id="depositModal">
+    <div class="modal">
+        <h2>Пополнить кошелёк</h2>
+        <p class="sub">Средства поступят мгновенно</p>
+        <div class="field"><label>Сумма пополнения</label><input type="number" id="depositAmount" placeholder="1000" value="1000"></div>
+        <div class="field"><label>Способ оплаты</label>
+            <select><option>Банковская карта</option><option>СБП</option></select>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeModal('depositModal')">Отмена</button>
+            <button class="btn btn-accent" onclick="depositConfirm()">Пополнить</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: Auto topup -->
+<div class="modal-backdrop" id="autoTopupModal">
+    <div class="modal">
+        <h2>Автопополнение</h2>
+        <p class="sub">Кошелёк пополнится сам, когда баланс опустится ниже порога</p>
+        <div class="field-row">
+            <div class="field"><label>Порог, ₽</label><input type="number" id="atThreshold" value="500"></div>
+            <div class="field"><label>Сумма пополнения, ₽</label><input type="number" id="atAmount" value="2000"></div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeModal('autoTopupModal')">Отмена</button>
+            <button class="btn btn-primary" onclick="saveAutoTopup()">Включить</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: Merchant -->
+<div class="modal-backdrop" id="merchantModal">
+    <div class="modal">
+        <h2>Своя подписка</h2>
+        <p class="sub">Поделитесь ссылкой, чтобы другие могли подписаться</p>
+        <div class="field"><label>Название</label><input type="text" id="mName" placeholder="Закрытый канал"></div>
+        <div class="field"><label>Описание</label><textarea id="mDesc" rows="3" placeholder="Что получит подписчик"></textarea></div>
+        <div class="field-row">
+            <div class="field"><label>Цена, ₽</label><input type="number" id="mAmount" placeholder="199"></div>
+            <div class="field"><label>Периодичность</label>
+                <select id="mCycle"><option value="monthly">Ежемесячно</option><option value="yearly">Ежегодно</option></select>
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeModal('merchantModal')">Отмена</button>
+            <button class="btn btn-primary" onclick="saveMerchant()">Создать</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: Confirm cancel -->
+<div class="modal-backdrop" id="confirmModal">
+    <div class="modal" style="max-width:420px;">
+        <h2 id="confirmTitle">Отменить подписку?</h2>
+        <p class="sub" id="confirmText">Подписка уйдёт в архив. Вы сможете восстановить её позже.</p>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeModal('confirmModal')">Назад</button>
+            <button class="btn btn-danger" id="confirmBtn">Отменить подписку</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ================== STATE ==================
+const STORAGE_KEY = 'mysubs_state_v1';
+let state = loadState() || {
+    user: null,
+    subscriptions: [],
+    wallet: { balance: 0, autoTopup: null, transactions: [] },
+    merchants: [],
+    history: [],
+};
+let tmpPhone = '';
+let editingId = null;
+
+function loadState(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)); }catch(e){ return null; } }
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+function uid(){ return Math.random().toString(36).slice(2,10); }
+function fmt(n, cur='RUB'){
+    const sym = cur === 'USD' ? '$' : cur === 'EUR' ? '€' : '₽';
+    const formatted = Math.round(n).toLocaleString('ru-RU');
+    return cur === 'RUB' ? `${formatted} ${sym}` : `${sym}${formatted}`;
+}
+function daysUntil(dateStr){
+    const d = new Date(dateStr); d.setHours(0,0,0,0);
+    const now = new Date(); now.setHours(0,0,0,0);
+    return Math.round((d - now) / 86400000);
+}
+function monthlyAmount(s){
+    if(s.cycle === 'yearly') return s.amount / 12;
+    if(s.cycle === 'weekly') return s.amount * 4.33;
+    return s.amount;
+}
+function toast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(()=> t.classList.remove('show'), 2200);
+}
+
+// ================== DEMO SEED ==================
+function seedDemo(phone){
+    const today = new Date();
+    const addDays = d => { const x = new Date(today); x.setDate(x.getDate()+d); return x.toISOString().slice(0,10); };
+    state.user = { phone, name: 'Вы' };
+    state.subscriptions = [
+        { id:uid(), name:'Netflix', amount:799, currency:'RUB', cycle:'monthly', next:addDays(2), category:'entertainment', active:true, color:'#e50914' },
+        { id:uid(), name:'Яндекс Плюс', amount:399, currency:'RUB', cycle:'monthly', next:addDays(5), category:'entertainment', active:true, color:'#ffcc00', textDark:true },
+        { id:uid(), name:'Spotify', amount:299, currency:'RUB', cycle:'monthly', next:addDays(12), category:'entertainment', active:true, color:'#1db954' },
+        { id:uid(), name:'GitHub Copilot', amount:10, currency:'USD', cycle:'monthly', next:addDays(8), category:'software', active:true, color:'#24292e' },
+        { id:uid(), name:'Notion', amount:8, currency:'USD', cycle:'monthly', next:addDays(20), category:'software', active:true, color:'#000000' },
+        { id:uid(), name:'iCloud+ 200GB', amount:199, currency:'RUB', cycle:'monthly', next:addDays(1), category:'software', active:true, color:'#3b82f6' },
+        { id:uid(), name:'МТС Домашний интернет', amount:599, currency:'RUB', cycle:'monthly', next:addDays(14), category:'communication', active:true, color:'#ed2024' },
+    ];
+    state.wallet = {
+        balance: 1250,
+        autoTopup: null,
+        transactions: [
+            { id:uid(), type:'deposit', amount:1000, date:addDays(-3), title:'Пополнение с карты **4242' },
+            { id:uid(), type:'payment', amount:799, date:addDays(-5), title:'Netflix' },
+            { id:uid(), type:'deposit', amount:2000, date:addDays(-10), title:'Пополнение с карты **4242' },
+        ]
+    };
+    state.history = [
+        { date:addDays(-2), name:'Spotify', amount:299, currency:'RUB', status:'success' },
+        { date:addDays(-5), name:'Netflix', amount:799, currency:'RUB', status:'success' },
+        { date:addDays(-8), name:'iCloud+ 200GB', amount:199, currency:'RUB', status:'success' },
+        { date:addDays(-15), name:'Яндекс Плюс', amount:399, currency:'RUB', status:'success' },
+        { date:addDays(-22), name:'Netflix', amount:799, currency:'RUB', status:'success' },
+        { date:addDays(-35), name:'GitHub Copilot', amount:900, currency:'RUB', status:'success' },
+    ];
+    state.merchants = [
+        { id:uid(), name:'Закрытый клуб инвесторов', desc:'Еженедельные обзоры рынка и рекомендации', amount:490, cycle:'monthly', subscribers:23, earned:11270 },
+    ];
+    saveState();
+}
+
+// ================== AUTH ==================
+function sendCode(){
+    const phone = document.getElementById('phoneInput').value.trim();
+    const consent = document.getElementById('consent').checked;
+    if(phone.replace(/\D/g,'').length < 10){ toast('Введите корректный номер'); return; }
+    if(!consent){ toast('Нужно согласие с условиями'); return; }
+    tmpPhone = phone;
+    document.getElementById('phoneDisplay').textContent = phone;
+    document.getElementById('authStep1').style.display = 'none';
+    document.getElementById('authStep2').style.display = 'block';
+    document.getElementById('codeInput').focus();
+}
+function backToStep1(){
+    document.getElementById('authStep1').style.display = 'block';
+    document.getElementById('authStep2').style.display = 'none';
+}
+function verifyCode(){
+    const code = document.getElementById('codeInput').value.trim();
+    if(code !== '123456'){ toast('Неверный код. Демо-код: 123456'); return; }
+    if(!state.user) seedDemo(tmpPhone);
+    enterApp();
+}
+function enterApp(){
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('appRoot').style.display = 'grid';
+    document.getElementById('settingsPhone').value = state.user.phone;
+    renderAll();
+}
+function logout(){
+    state.user = null; saveState();
+    document.getElementById('authScreen').style.display = 'grid';
+    document.getElementById('appRoot').style.display = 'none';
+    backToStep1();
+}
+function deleteAccount(){
+    state = { user:null, subscriptions:[], wallet:{balance:0, autoTopup:null, transactions:[]}, merchants:[], history:[] };
+    localStorage.removeItem(STORAGE_KEY);
+    logout(); toast('Аккаунт удалён');
+}
+
+// ================== NAV ==================
+document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
+});
+function switchView(name){
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+}
+
+// ================== RENDER ==================
+function renderAll(){
+    renderDashboard();
+    renderSubscriptions();
+    renderCalendar();
+    renderWallet();
+    renderHistory();
+    renderMerchants();
+}
+
+function getActive(){ return state.subscriptions.filter(s => s.active); }
+function computeTotals(){
+    let monthly = 0;
+    getActive().forEach(s => {
+        const rubRate = s.currency === 'USD' ? 90 : s.currency === 'EUR' ? 100 : 1;
+        monthly += monthlyAmount(s) * rubRate;
+    });
+    return { monthly, yearly: monthly * 12 };
+}
+
+function renderDashboard(){
+    const active = getActive();
+    const { monthly, yearly } = computeTotals();
+    document.getElementById('kpiMonthly').textContent = fmt(monthly);
+    document.getElementById('kpiYearly').textContent = fmt(yearly);
+    document.getElementById('kpiCount').textContent = active.length;
+    document.getElementById('kpiAvg').textContent = active.length ? fmt(monthly/active.length) : '0 ₽';
+
+    const sorted = [...active].sort((a,b) => daysUntil(a.next) - daysUntil(b.next));
+    const next = sorted[0];
+    document.getElementById('kpiNext').textContent = next ? `${fmt(next.amount, next.currency)} · ${daysUntil(next.next)}д` : '—';
+
+    // Market comparison
+    const avg = 2500;
+    const diff = monthly - avg;
+    const pct = avg > 0 ? Math.round((diff/avg)*100) : 0;
+    const mv = document.getElementById('marketValue');
+    const md = document.getElementById('marketDelta');
+    if(diff > 0){
+        mv.textContent = `+${Math.abs(pct)}%`;
+        md.className = 'delta bad';
+        md.innerHTML = `<i class="fa-solid fa-arrow-up"></i> <span>Выше среднего на ${fmt(diff)}</span>`;
+        document.getElementById('marketHint').textContent = `Средний пользователь тратит ${fmt(avg)}/мес`;
+    } else {
+        mv.textContent = `-${Math.abs(pct)}%`;
+        md.className = 'delta good';
+        md.innerHTML = `<i class="fa-solid fa-arrow-down"></i> <span>Ниже среднего на ${fmt(Math.abs(diff))}</span>`;
+        document.getElementById('marketHint').textContent = `Вы экономите по сравнению со средним`;
+    }
+
+    // Wallet
+    document.getElementById('kpiBalance').textContent = fmt(state.wallet.balance);
+    document.getElementById('kpiBalanceMonths').textContent = monthly > 0 ? (state.wallet.balance/monthly).toFixed(1) : '0';
+
+    // Upcoming
+    const up = document.getElementById('dashUpcoming');
+    up.innerHTML = '';
+    sorted.slice(0,5).forEach(s => up.appendChild(subRow(s)));
+    if(sorted.length === 0) up.innerHTML = emptyHTML('Нет активных подписок', 'plus');
+
+    // Category breakdown
+    const cats = {};
+    active.forEach(s => {
+        const rub = (s.currency === 'USD' ? 90 : s.currency === 'EUR' ? 100 : 1);
+        const amt = monthlyAmount(s) * rub;
+        cats[s.category] = (cats[s.category] || 0) + amt;
+    });
+    const catMap = { entertainment:'Развлечения', software:'Софт', communication:'Связь', education:'Образование', other:'Другое' };
+    const catIcons = { entertainment:'fa-clapperboard', software:'fa-code', communication:'fa-signal', education:'fa-graduation-cap', other:'fa-ellipsis' };
+    const max = Math.max(...Object.values(cats), 1);
+    const cbEl = document.getElementById('categoryBreakdown');
+    if(Object.keys(cats).length === 0){
+        cbEl.innerHTML = '<div class="muted" style="text-align:center; padding:20px;">Нет данных</div>';
+    } else {
+        cbEl.innerHTML = Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `
+            <div class="cat-row">
+                <div class="name"><i class="fa-solid ${catIcons[k]||'fa-tag'}" style="color:var(--ink-3); width:16px;"></i> ${catMap[k]||k}</div>
+                <div class="amount">${fmt(v)}</div>
+                <div class="bar"><div style="width:${(v/max)*100}%"></div></div>
+            </div>
+        `).join('');
+    }
+}
+
+function subIconHTML(s){
+    const letter = s.name.charAt(0).toUpperCase();
+    const bg = s.color || '#14140f';
+    const color = s.textDark ? '#14140f' : '#fff';
+    return `<div class="sub-icon" style="background:${bg}; color:${color}">${letter}</div>`;
+}
+
+function billingPill(s){
+    const d = daysUntil(s.next);
+    let cls = '', text;
+    if(d < 0) { cls = 'urgent'; text = `Просрочено ${Math.abs(d)}д`; }
+    else if(d === 0) { cls = 'urgent'; text = 'Сегодня'; }
+    else if(d <= 3) { cls = 'urgent'; text = `через ${d}д`; }
+    else if(d <= 7) { cls = 'soon'; text = `через ${d}д`; }
+    else text = `через ${d}д`;
+    return `<span class="billing-pill ${cls}">${text}</span>`;
+}
+
+function subRow(s){
+    const el = document.createElement('div');
+    el.className = 'sub-row';
+    const cycleLabel = {monthly:'/мес', yearly:'/год', weekly:'/нед'}[s.cycle];
+    el.innerHTML = `
+        ${subIconHTML(s)}
+        <div>
+            <div class="sub-name">${s.name}</div>
+            <div class="sub-cat">${s.category || 'other'}</div>
+        </div>
+        ${billingPill(s)}
+        <div>
+            <div class="sub-price">${fmt(s.amount, s.currency)}</div>
+            <div class="sub-cycle">${cycleLabel}</div>
+        </div>
+        <div class="sub-actions">
+            <button class="icon-btn" title="Редактировать" onclick="editSub('${s.id}')"><i class="fa-solid fa-pen"></i></button>
+            <button class="icon-btn danger" title="Отменить" onclick="confirmCancel('${s.id}')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+    `;
+    return el;
+}
+
+let subFilter = 'active';
+document.querySelectorAll('#subTabs .tab').forEach(t => {
+    t.addEventListener('click', () => {
+        document.querySelectorAll('#subTabs .tab').forEach(x => x.classList.remove('active'));
+        t.classList.add('active'); subFilter = t.dataset.filter; renderSubscriptions();
+    });
+});
+
+function renderSubscriptions(){
+    const list = document.getElementById('subList');
+    const items = state.subscriptions.filter(s => subFilter === 'active' ? s.active : !s.active);
+    list.innerHTML = '';
+    if(items.length === 0){ list.innerHTML = emptyHTML(subFilter==='active' ? 'Добавьте первую подписку' : 'В архиве пусто', 'box'); return; }
+    items.forEach(s => list.appendChild(subRow(s)));
+}
+
+function renderCalendar(){
+    const list = document.getElementById('calList');
+    const items = getActive().slice().sort((a,b) => daysUntil(a.next) - daysUntil(b.next));
+    list.innerHTML = '';
+    const months = ['ЯНВ','ФЕВ','МАР','АПР','МАЙ','ИЮН','ИЮЛ','АВГ','СЕН','ОКТ','НОЯ','ДЕК'];
+    if(items.length === 0){ list.innerHTML = emptyHTML('Нет предстоящих списаний','calendar'); return; }
+    items.forEach(s => {
+        const d = new Date(s.next);
+        const row = document.createElement('div');
+        row.className = 'sub-row';
+        row.style.gridTemplateColumns = '60px 42px 1fr auto auto';
+        const cycleLabel = {monthly:'/мес', yearly:'/год', weekly:'/нед'}[s.cycle];
+        row.innerHTML = `
+            <div class="cal-date">
+                <div class="cal-day">${d.getDate()}</div>
+                <div class="cal-mon">${months[d.getMonth()]}</div>
+            </div>
+            ${subIconHTML(s)}
+            <div>
+                <div class="sub-name">${s.name}</div>
+                <div class="sub-cat">${billingPill(s).replace(/<[^>]+>/g,'').trim()}</div>
+            </div>
+            <div>
+                <div class="sub-price">${fmt(s.amount, s.currency)}</div>
+                <div class="sub-cycle">${cycleLabel}</div>
+            </div>
+            <div class="sub-actions">
+                <button class="icon-btn" title="Я заплатил" onclick="markPaid('${s.id}')"><i class="fa-solid fa-check"></i></button>
+            </div>
+        `;
+        list.appendChild(row);
+    });
+}
+
+function renderWallet(){
+    document.getElementById('walletBalance').textContent = fmt(state.wallet.balance);
+    const at = state.wallet.autoTopup;
+    document.getElementById('autoTopupLabel').textContent = at ? `при балансе < ${fmt(at.threshold)} пополнение на ${fmt(at.amount)}` : 'выключено';
+    const tx = document.getElementById('walletTx');
+    const items = state.wallet.transactions;
+    if(items.length === 0){ tx.innerHTML = '<div class="muted" style="text-align:center; padding:20px;">Пока нет операций</div>'; return; }
+    tx.innerHTML = items.map(t => `
+        <div class="hist-row">
+            <div class="hist-left">
+                <div class="hist-dot" style="background:${t.type==='deposit'?'var(--good)':'var(--accent)'}"></div>
+                <div>
+                    <div style="font-weight:500;">${t.title}</div>
+                    <div class="hist-date">${formatDate(t.date)}</div>
+                </div>
+            </div>
+            <div class="hist-amount" style="color:${t.type==='deposit'?'var(--good)':'var(--ink)'}">
+                ${t.type==='deposit'?'+':'−'} ${fmt(t.amount)}
+            </div>
+        </div>
+    `).join('');
+}
+
+let histPeriod = 'month';
+document.querySelectorAll('#histTabs .tab').forEach(t => {
+    t.addEventListener('click', () => {
+        document.querySelectorAll('#histTabs .tab').forEach(x => x.classList.remove('active'));
+        t.classList.add('active'); histPeriod = t.dataset.period; renderHistory();
+    });
+});
+function renderHistory(){
+    const el = document.getElementById('historyList');
+    const days = histPeriod === 'month' ? 30 : histPeriod === 'quarter' ? 90 : 365;
+    const items = state.history.filter(h => daysUntil(h.date) >= -days).sort((a,b) => new Date(b.date) - new Date(a.date));
+    if(items.length === 0){ el.innerHTML = emptyHTML('Нет операций за период','clock-rotate-left'); return; }
+    const total = items.reduce((a,b) => a + b.amount, 0);
+    el.innerHTML = `
+        <div style="display:flex; justify-content:space-between; padding-bottom:14px; border-bottom:1px solid var(--line); margin-bottom:6px;">
+            <div class="muted" style="font-size:13px;">Всего за период</div>
+            <div style="font-weight:600; font-family:'Space Grotesk';">${fmt(total)}</div>
+        </div>
+        ${items.map(h => `
+            <div class="hist-row">
+                <div class="hist-left">
+                    <div class="hist-dot"></div>
+                    <div>
+                        <div style="font-weight:500;">${h.name}</div>
+                        <div class="hist-date">${formatDate(h.date)}</div>
+                    </div>
+                </div>
+                <div class="hist-amount">${fmt(h.amount, h.currency)}</div>
+            </div>
+        `).join('')}
+    `;
+}
+
+function renderMerchants(){
+    const el = document.getElementById('merchantList');
+    if(state.merchants.length === 0){ el.innerHTML = emptyHTML('Создайте свою подписку и зарабатывайте','store'); return; }
+    el.innerHTML = state.merchants.map(m => `
+        <div class="merch-card">
+            <div class="merch-top">
+                <div class="merch-avatar"><i class="fa-solid fa-store"></i></div>
+                <div>
+                    <h3>${m.name}</h3>
+                    <div class="muted" style="font-size:12.5px;">${fmt(m.amount)} / ${m.cycle==='monthly'?'мес':'год'}</div>
+                </div>
+            </div>
+            <div class="merch-desc">${m.desc || ''}</div>
+            <div style="display:flex; gap:8px; margin-bottom:12px;">
+                <button class="btn btn-ghost btn-sm" onclick="copyShareLink('${m.id}')"><i class="fa-solid fa-link"></i> Ссылка</button>
+                <button class="btn btn-ghost btn-sm" onclick="withdraw('${m.id}')"><i class="fa-solid fa-arrow-down"></i> Вывод</button>
+            </div>
+            <div class="merch-stats">
+                <div><div class="muted">Подписчики</div><strong>${m.subscribers}</strong></div>
+                <div><div class="muted">Доход</div><strong>${fmt(m.earned)}</strong></div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function emptyHTML(text, icon){
+    return `<div class="empty"><i class="fa-solid fa-${icon}"></i><div>${text}</div></div>`;
+}
+function formatDate(s){
+    const d = new Date(s);
+    return d.toLocaleDateString('ru-RU', {day:'numeric', month:'long'});
+}
+
+// ================== ACTIONS ==================
+function openAddModal(){
+    editingId = null;
+    document.getElementById('addModalTitle').textContent = 'Новая подписка';
+    document.getElementById('subName').value = '';
+    document.getElementById('subAmount').value = '';
+    document.getElementById('subCurrency').value = 'RUB';
+    document.getElementById('subCycle').value = 'monthly';
+    const t = new Date(); t.setDate(t.getDate() + 7);
+    document.getElementById('subDate').value = t.toISOString().slice(0,10);
+    document.getElementById('subCategory').value = 'entertainment';
+    openModal('addModal');
+}
+function editSub(id){
+    const s = state.subscriptions.find(x => x.id === id); if(!s) return;
+    editingId = id;
+    document.getElementById('addModalTitle').textContent = 'Редактировать подписку';
+    document.getElementById('subName').value = s.name;
+    document.getElementById('subAmount').value = s.amount;
+    document.getElementById('subCurrency').value = s.currency;
+    document.getElementById('subCycle').value = s.cycle;
+    document.getElementById('subDate').value = s.next;
+    document.getElementById('subCategory').value = s.category || 'other';
+    openModal('addModal');
+}
+function saveSubscription(){
+    const name = document.getElementById('subName').value.trim();
+    const amount = parseFloat(document.getElementById('subAmount').value);
+    const currency = document.getElementById('subCurrency').value;
+    const cycle = document.getElementById('subCycle').value;
+    const next = document.getElementById('subDate').value;
+    const category = document.getElementById('subCategory').value;
+    if(!name || name.length < 2){ toast('Введите название'); return; }
+    if(!amount || amount <= 0){ toast('Введите сумму'); return; }
+    if(!next){ toast('Укажите дату списания'); return; }
+    const colors = ['#14140f','#1db954','#e50914','#3b82f6','#ff5a1f','#7c3aed','#059669'];
+    if(editingId){
+        const s = state.subscriptions.find(x => x.id === editingId);
+        Object.assign(s, { name, amount, currency, cycle, next, category });
+    } else {
+        state.subscriptions.push({
+            id:uid(), name, amount, currency, cycle, next, category, active:true,
+            color: colors[state.subscriptions.length % colors.length]
+        });
+    }
+    saveState(); closeModal('addModal'); renderAll();
+    toast(editingId ? 'Сохранено' : 'Подписка добавлена');
+}
+
+function confirmCancel(id){
+    const s = state.subscriptions.find(x => x.id === id); if(!s) return;
+    document.getElementById('confirmTitle').textContent = `Отменить «${s.name}»?`;
+    document.getElementById('confirmText').textContent = `Подписка уйдёт в архив. ${fmt(s.amount, s.currency)} больше списываться не будут.`;
+    document.getElementById('confirmBtn').onclick = () => {
+        s.active = false; saveState(); closeModal('confirmModal'); renderAll();
+        toast('Подписка отменена и перемещена в архив');
+    };
+    openModal('confirmModal');
+}
+
+function markPaid(id){
+    const s = state.subscriptions.find(x => x.id === id); if(!s) return;
+    state.history.unshift({ date:new Date().toISOString().slice(0,10), name:s.name, amount:s.amount, currency:s.currency, status:'success' });
+    // next billing
+    const d = new Date(s.next);
+    if(s.cycle === 'monthly') d.setMonth(d.getMonth()+1);
+    else if(s.cycle === 'yearly') d.setFullYear(d.getFullYear()+1);
+    else d.setDate(d.getDate()+7);
+    s.next = d.toISOString().slice(0,10);
+    saveState(); renderAll(); toast('Оплата записана');
+}
+
+function exportExcel(){
+    const rows = [['Название','Сумма','Валюта','Периодичность','Дата списания','Категория','Статус']];
+    state.subscriptions.forEach(s => rows.push([s.name, s.amount, s.currency, s.cycle, s.next, s.category, s.active?'active':'archived']));
+    const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'subscriptions.csv'; a.click();
+    toast('Файл скачан');
+}
+
+function openDepositModal(){ openModal('depositModal'); }
+function depositConfirm(){
+    const amt = parseFloat(document.getElementById('depositAmount').value);
+    if(!amt || amt <= 0){ toast('Введите сумму'); return; }
+    state.wallet.balance += amt;
+    state.wallet.transactions.unshift({ id:uid(), type:'deposit', amount:amt, date:new Date().toISOString().slice(0,10), title:'Пополнение с карты **4242' });
+    saveState(); closeModal('depositModal'); renderAll(); toast(`Кошелёк пополнен на ${fmt(amt)}`);
+}
+function openAutoTopupModal(){
+    if(state.wallet.autoTopup){
+        document.getElementById('atThreshold').value = state.wallet.autoTopup.threshold;
+        document.getElementById('atAmount').value = state.wallet.autoTopup.amount;
+    }
+    openModal('autoTopupModal');
+}
+function saveAutoTopup(){
+    const t = parseFloat(document.getElementById('atThreshold').value);
+    const a = parseFloat(document.getElementById('atAmount').value);
+    if(!t || !a || t <= 0 || a <= 0){ toast('Укажите значения'); return; }
+    state.wallet.autoTopup = { threshold:t, amount:a };
+    saveState(); closeModal('autoTopupModal'); renderWallet(); toast('Автопополнение включено');
+}
+
+function openMerchantModal(){
+    document.getElementById('mName').value=''; document.getElementById('mDesc').value='';
+    document.getElementById('mAmount').value=''; document.getElementById('mCycle').value='monthly';
+    openModal('merchantModal');
+}
+function saveMerchant(){
+    const name = document.getElementById('mName').value.trim();
+    const desc = document.getElementById('mDesc').value.trim();
+    const amount = parseFloat(document.getElementById('mAmount').value);
+    const cycle = document.getElementById('mCycle').value;
+    if(!name || !amount){ toast('Заполните поля'); return; }
+    state.merchants.push({ id:uid(), name, desc, amount, cycle, subscribers:0, earned:0 });
+    saveState(); closeModal('merchantModal'); renderMerchants(); toast('Подписка создана');
+}
+function copyShareLink(id){
+    const link = `https://subapp.example/s/${id}`;
+    navigator.clipboard?.writeText(link);
+    toast('Ссылка скопирована: ' + link);
+}
+function withdraw(id){
+    const m = state.merchants.find(x => x.id === id);
+    if(!m || m.earned < 100){ toast('Минимальная сумма вывода 100 ₽'); return; }
+    toast(`Запрос на вывод ${fmt(m.earned)} отправлен`);
+    m.earned = 0; saveState(); renderMerchants();
+}
+
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-backdrop').forEach(m => {
+    m.addEventListener('click', e => { if(e.target === m) m.classList.remove('open'); });
+});
+
+// ================== INIT ==================
+if(state.user){ enterApp(); }
+</script>
+
+</body>
+</html>
